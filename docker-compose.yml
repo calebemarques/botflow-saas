@@ -1,0 +1,51 @@
+version: "3.9"
+
+services:
+  # ── API ────────────────────────────────────────────────────────────────────
+  api:
+    build: .
+    container_name: botflow-api
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - ./app:/app/app
+
+  # ── PostgreSQL ─────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: botflow-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: botflow
+      POSTGRES_PASSWORD: botflow
+      POSTGRES_DB: botflow
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # ── Redis (session cache + rate limiting) ──────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: botflow-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+  # ── ngrok (local HTTPS for webhook testing) ───────────────────────────────
+  # ngrok:
+  #   image: ngrok/ngrok:latest
+  #   container_name: botflow-ngrok
+  #   environment:
+  #     NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN}
+  #   command: http api:8000
+  #   ports:
+  #     - "4040:4040"
+
+volumes:
+  postgres_data:
